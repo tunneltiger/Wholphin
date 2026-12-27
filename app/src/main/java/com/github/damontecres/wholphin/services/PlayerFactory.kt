@@ -44,6 +44,9 @@ import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.github.damontecres.wholphin.util.dvmkv.CustomDvExtractorsFactory
+import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusDv81PreCheckResult
+import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusToDv81Config
+import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusToDv81Mode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.factory.AssRenderersFactory
@@ -123,9 +126,22 @@ class PlayerFactory
                                 else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
                             }
                         val dataSourceFactory = DefaultDataSource.Factory(context)
+                        val convertHdr10PlusToDv =
+                            appPreferences.experimentalPreferences.enabled { convertHdr10PlusToDolbyVision }
+                        val hdr10PlusConfig =
+                            if (convertHdr10PlusToDv) {
+                                Hdr10PlusToDv81Config(
+                                    mode = Hdr10PlusToDv81Mode.ALWAYS,
+                                    statsGeneration = 1L,
+                                    decoderPreCheck = { Hdr10PlusDv81PreCheckResult(supported = true) },
+                                )
+                            } else {
+                                null
+                            }
                         val useCustomDvMkvExtractor =
-                            appPreferences.experimentalPreferences.enabled { useCustomDvMkvExtractor }
-                        val extractorsFactory = createExtractorsFactory(useCustomDvMkvExtractor)
+                            convertHdr10PlusToDv ||
+                                appPreferences.experimentalPreferences.enabled { useCustomDvMkvExtractor }
+                        val extractorsFactory = createExtractorsFactory(useCustomDvMkvExtractor, hdr10PlusConfig)
 
                         // Applied outermost so that a profile 7 track is advertised as 8.1 whichever
                         // extractor, media3's own or libass's Matroska replacement, produced it
@@ -244,9 +260,12 @@ class PlayerFactory
                 }
         }
 
-        private fun createExtractorsFactory(useCustomDvMkvExtractor: Boolean = false) =
+        private fun createExtractorsFactory(
+            useCustomDvMkvExtractor: Boolean = false,
+            hdr10PlusConfig: Hdr10PlusToDv81Config? = null,
+        ) =
             if (useCustomDvMkvExtractor) {
-                CustomDvExtractorsFactory()
+                CustomDvExtractorsFactory(hdr10PlusConfig)
             } else {
                 DefaultExtractorsFactory()
                     .setConstantBitrateSeekingEnabled(true)
