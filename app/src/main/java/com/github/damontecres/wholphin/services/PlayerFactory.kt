@@ -44,6 +44,7 @@ import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.github.damontecres.wholphin.util.dvmkv.CustomDvExtractorsFactory
+import com.github.damontecres.wholphin.util.dvmkv.withDvAssMkvSupport
 import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusDv81PreCheckResult
 import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusToDv81Config
 import com.github.damontecres.wholphin.util.dvmkv.Hdr10PlusToDv81Mode
@@ -169,11 +170,11 @@ class PlayerFactory
                                 renderersFactory = AssRenderersFactory(assHandler, renderersFactory)
                                 DefaultMediaSourceFactory(
                                     dataSourceFactory,
-                                    extractorsFactory
-                                        .withAssMkvSupport(
-                                            assSubtitleParserFactory,
-                                            assHandler,
-                                        ).forDolbyVision(),
+                                    (if (useCustomDvMkvExtractor) {
+                                        extractorsFactory.withDvAssMkvSupport(assSubtitleParserFactory, assHandler)
+                                    } else {
+                                        extractorsFactory.withAssMkvSupport(assSubtitleParserFactory, assHandler)
+                                    }).forDolbyVision(),
                                 ).setSubtitleParserFactory(assSubtitleParserFactory)
                             } else {
                                 DefaultMediaSourceFactory(
