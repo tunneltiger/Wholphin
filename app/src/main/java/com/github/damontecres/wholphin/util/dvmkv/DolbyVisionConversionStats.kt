@@ -14,9 +14,13 @@ object DolbyVisionConversionStats {
     }
 
     @JvmStatic
-    fun recordHdr10PlusL1Method(vararg args: Any?) { Timber.d("HDR10+ -> DV8.1 L1 method: %s", args.joinToString()) }
-    @JvmStatic fun recordHdr10PlusToDv81L1Method(vararg args: Any?) {
+    fun recordHdr10PlusL1Method(vararg args: Any?) {
         Timber.d("HDR10+ -> DV8.1 L1 method: %s", args.joinToString())
+    }
+
+    @JvmStatic
+    fun recordHdr10PlusV0Repairs(vararg args: Any?) {
+        Timber.d("HDR10+ -> DV8.1 v0 repairs: %s", args.joinToString())
     }
 
     @JvmStatic
