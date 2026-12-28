@@ -52,6 +52,7 @@ val gitDescribe =
     providers
         .exec { commandLine("git", "describe", "--tags", "--long", "--match=v*") }
         .standardOutput.asText
+        
         .getOrElse("v0.0.0")
 
 kotlin {
@@ -88,7 +89,7 @@ configure<ApplicationExtension> {
         if (shouldSign.get()) {
             create("ci") {
                 file("ci.keystore").writeBytes(
-                    Base64.getDecoder().decode(System.getenv("SIGNING_KEY")),
+                    Base64.getMimeDecoder().decode(System.getenv("SIGNING_KEY")),
                 )
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
@@ -102,8 +103,18 @@ configure<ApplicationExtension> {
         }
     }
 
+    signingConfigs {
+        create("dvRelease") {
+            storeFile = file("wholphin-dv.keystore")
+            storePassword = "wholphindv"
+            keyAlias = "wholphindv"
+            keyPassword = "wholphindv"
+        }
+    }
     buildTypes {
         release {
+            applicationIdSuffix = ".dv"
+            signingConfig = signingConfigs.getByName("dvRelease")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -127,6 +138,7 @@ configure<ApplicationExtension> {
         }
 
         debug {
+            applicationIdSuffix = ".dv"
             isMinifyEnabled = false
             isShrinkResources = false
             isDebuggable = true
@@ -182,8 +194,8 @@ configure<ApplicationExtension> {
             isEnable = !isBuildingBundle.get()
 
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
-            isUniversalApk = true
+            include("armeabi-v7a")
+            isUniversalApk = false
         }
     }
     packaging {
