@@ -122,6 +122,16 @@ fun PlaybackDebugOverlay(
                                 add("Video Decoder:" to currentPlayback.videoDecoder)
                                 add("Audio Decoder:" to (currentPlayback.audioDecoder ?: "Non-ExoPlayer"))
                             }
+                            val videoFps =
+                                currentPlayback?.tracks
+                                    ?.firstOrNull { it.type == TrackType.VIDEO && it.selected }
+                                    ?.format
+                                    ?.frameRate
+                                    ?.takeIf { it > 0f }
+                                    ?.let { String.format(Locale.getDefault(), "%.3f fps", it) }
+                            if (videoFps != null) {
+                                add("Video FPS:" to videoFps)
+                            }
                             add("Display Mode: " to displayMode)
                         }
                     },
