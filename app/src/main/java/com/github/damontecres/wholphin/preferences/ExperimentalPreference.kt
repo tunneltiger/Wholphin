@@ -104,6 +104,17 @@ object ExperimentalPreference {
             },
             summary = R.string.disable_audio_offload_summary,
         )
+
+    val ConvertHdr10PlusToDolbyVision =
+        AppSwitchPreference<AppPreferences>(
+            title = R.string.convert_hdr10_plus_to_dolby_vision,
+            defaultValue = false,
+            getter = { it.experimentalPreferences.convertHdr10PlusToDolbyVision },
+            setter = { prefs, value ->
+                prefs.updateExperimentalPreferences { convertHdr10PlusToDolbyVision = value }
+            },
+            summary = R.string.convert_hdr10_plus_to_dolby_vision_summary,
+        )
 }
 
 val experimentalPreferences =
@@ -119,6 +130,7 @@ val experimentalPreferences =
                         ExperimentalPreference.DirectPlayInvalidDolbyVision,
                         ExperimentalPreference.PreferAc3ForSurround,
                         ExperimentalPreference.DisableAudioOffload,
+                        ExperimentalPreference.ConvertHdr10PlusToDolbyVision,
                     ),
             ),
         )

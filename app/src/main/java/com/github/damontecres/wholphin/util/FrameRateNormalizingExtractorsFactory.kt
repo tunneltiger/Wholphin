@@ -15,6 +15,15 @@ import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
 
+/**
+ * Ensures video tracks expose a normalized [Format.frameRate] before downstream track initialization.
+ *
+ * By design, Media3's MatroskaExtractor (and AssMatroskaExtractor) leaves [Format.frameRate] at
+ * [Format.NO_VALUE] even on constant-frame-rate MKVs. Hardware decoders such as MediaTek MtkOmxVdec
+ * (e.g., on Sony BRAVIA_VH2) rely on an explicit initial frame rate and otherwise fall back to an
+ * inaccurate estimate (such as 23.96fps), causing micro-stuttering during 23.976fps / 24.000fps
+ * playback (notably on hybrid Dolby Vision Profile 8.1/8.6 MKVs).
+ */
 @OptIn(UnstableApi::class)
 class FrameRateNormalizingExtractorsFactory(
     private val delegate: ExtractorsFactory,
