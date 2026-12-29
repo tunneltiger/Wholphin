@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.util.hdr10plus
 
+// Adapted from NuvioMedia/NuvioTV#5126 (https://github.com/NuvioMedia/NuvioTV/pull/5126)
+
 /**
  * Dynamic HDR10+ metadata (SMPTE ST 2094-40) extracted from one valid
  * `user_data_registered_itu_t_t35` SEI message. Only window 0 is kept: it covers the

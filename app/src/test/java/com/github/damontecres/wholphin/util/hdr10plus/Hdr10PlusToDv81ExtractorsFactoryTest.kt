@@ -106,7 +106,11 @@ class Hdr10PlusToDv81ExtractorsFactoryTest {
                     data: androidx.media3.common.util.ParsableByteArray,
                     length: Int,
                     sampleDataPart: Int,
-                ) = Unit
+                ) {
+                    val copy = ByteArray(length)
+                    data.readBytes(copy, 0, length)
+                    emittedBytes += copy
+                }
 
                 override fun sampleMetadata(
                     timeUs: Long,

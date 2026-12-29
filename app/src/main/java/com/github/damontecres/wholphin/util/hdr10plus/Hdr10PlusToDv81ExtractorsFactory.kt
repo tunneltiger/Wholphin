@@ -46,18 +46,55 @@ private class Hdr10PlusPromotingExtractor(
 private class Hdr10PlusPromotingExtractorOutput(
     output: ExtractorOutput,
 ) : ForwardingExtractorOutput(output) {
+    private val videoTracks = ArrayList<Hdr10PlusConvertingTrackOutput>(1)
+    private var upstreamEndedTracks = false
+    private var downstreamEndedTracks = false
+    private var pendingSeekMap: androidx.media3.extractor.SeekMap? = null
+
     override fun track(
         id: Int,
         type: Int,
     ): TrackOutput {
         val trackOutput = super.track(id, type)
-        return if (type == C.TRACK_TYPE_VIDEO) Hdr10PlusConvertingTrackOutput(trackOutput) else trackOutput
+        return if (type == C.TRACK_TYPE_VIDEO) {
+            Hdr10PlusConvertingTrackOutput(trackOutput) { maybeFinishTracks() }.also { videoTracks.add(it) }
+        } else {
+            trackOutput
+        }
+    }
+
+    override fun endTracks() {
+        upstreamEndedTracks = true
+        maybeFinishTracks()
+    }
+
+    override fun seekMap(seekMap: androidx.media3.extractor.SeekMap) {
+        if (downstreamEndedTracks) {
+            super.seekMap(seekMap)
+        } else {
+            pendingSeekMap = seekMap
+        }
+    }
+
+    private fun maybeFinishTracks() {
+        if (downstreamEndedTracks || !upstreamEndedTracks) return
+        if (videoTracks.all { it.isDecisionReady }) {
+            downstreamEndedTracks = true
+            super.endTracks()
+            pendingSeekMap?.let {
+                pendingSeekMap = null
+                super.seekMap(it)
+            }
+        }
     }
 }
 
 private class Hdr10PlusConvertingTrackOutput(
     delegate: TrackOutput,
+    private val onDecisionReady: () -> Unit = {},
 ) : ForwardingTrackOutput(delegate) {
+    val isDecisionReady: Boolean
+        get() = state != State.PROBING
     private enum class State { PASSTHROUGH, PROBING, PROMOTED }
 
     private data class BufferedSample(
@@ -94,6 +131,7 @@ private class Hdr10PlusConvertingTrackOutput(
             super.format(format)
             return
         }
+        onDecisionReady()
         baseFormat = format
         staticInput = Hdr10PlusToDv81Conversion.parseStaticMetadataFromFormat(format)
         if (Hdr10PlusToDv81Conversion.containsHdr10PlusInCsd(format, rbspScratch, scanOut)) {
@@ -103,6 +141,7 @@ private class Hdr10PlusConvertingTrackOutput(
             super.format(promoted)
             return
         }
+            onDecisionReady()
         state = State.PROBING
     }
 
@@ -194,11 +233,12 @@ private class Hdr10PlusConvertingTrackOutput(
         } else {
             state = if (promote) State.PROMOTED else State.PASSTHROUGH
         }
+        onDecisionReady()
         for (sample in probeQueue) {
             if (promote) {
                 emitConvertedSample(sample.data, sample.timeUs, sample.flags, sample.cryptoData)
             } else {
-                super.sampleData(byteArrayReader(sample.data), sample.data.size, true)
+                super.sampleData(ParsableByteArray(sample.data), sample.data.size, TrackOutput.SAMPLE_DATA_PART_MAIN)
                 super.sampleMetadata(sample.timeUs, sample.flags, sample.data.size, 0, sample.cryptoData)
             }
         }
@@ -324,7 +364,7 @@ private class Hdr10PlusConvertingTrackOutput(
         System.arraycopy(rpuNal, 0, outputScratch, outPos, rpuNal.size)
         outPos += rpuNal.size
 
-        super.sampleData(byteArrayReader(outputScratch, outPos), outPos, true)
+        super.sampleData(ParsableByteArray(outputScratch, outPos), outPos, TrackOutput.SAMPLE_DATA_PART_MAIN)
         super.sampleMetadata(timeUs, flags, outPos, 0, cryptoData)
     }
 
