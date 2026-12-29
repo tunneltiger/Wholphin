@@ -163,12 +163,12 @@ class PlayerFactory
                                         .withAssMkvSupport(
                                             assSubtitleParserFactory,
                                             assHandler,
-                                        ).forDolbyVision().let(::FrameRateNormalizingExtractorsFactory),
+                                        ).let(::FrameRateNormalizingExtractorsFactory).forDolbyVision(),
                                 ).setSubtitleParserFactory(assSubtitleParserFactory)
                             } else {
                                 DefaultMediaSourceFactory(
                                     dataSourceFactory,
-                                    extractorsFactory.forDolbyVision().let(::FrameRateNormalizingExtractorsFactory),
+                                    extractorsFactory.let(::FrameRateNormalizingExtractorsFactory).forDolbyVision(),
                                 )
                             }
                         val disableAudioOffload =
