@@ -40,6 +40,8 @@ import com.github.damontecres.wholphin.util.DolbyVisionProfile7ExtractorsFactory
 import com.github.damontecres.wholphin.util.DolbyVisionProfile7Filter
 import com.github.damontecres.wholphin.util.FrameRateNormalizingExtractorsFactory
 import com.github.damontecres.wholphin.util.Hdr10PlusMaskingFilter
+import com.github.damontecres.wholphin.util.hdr10plus.Hdr10PlusToDv81Conversion
+import com.github.damontecres.wholphin.util.hdr10plus.Hdr10PlusToDv81ExtractorsFactory
 import com.github.damontecres.wholphin.util.WholphinDispatchers
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -108,6 +110,11 @@ class PlayerFactory
                                 appPreferences.experimentalPreferences,
                                 deviceProfileService.mediaCodecCapabilitiesTest,
                             )
+                        val convertHdr10PlusToDv81 =
+                            Hdr10PlusToDv81Conversion.isWanted(
+                                appPreferences.experimentalPreferences,
+                                deviceProfileService.mediaCodecCapabilitiesTest,
+                            )
                         Timber.v(
                             "extensions=%s, assPlaybackMode=%s, convertDolbyVisionProfile7=%s",
                             extensions,
@@ -127,7 +134,9 @@ class PlayerFactory
                         // Applied outermost so that a profile 7 track is advertised as 8.1 whichever
                         // extractor, media3's own or libass's Matroska replacement, produced it
                         fun ExtractorsFactory.forDolbyVision(): ExtractorsFactory =
-                            if (convertDolbyVisionProfile7) DolbyVisionProfile7ExtractorsFactory(this) else this
+                            this
+                                .let { if (convertDolbyVisionProfile7) DolbyVisionProfile7ExtractorsFactory(it) else it }
+                                .let { if (convertHdr10PlusToDv81) Hdr10PlusToDv81ExtractorsFactory(it) else it }
                         var renderersFactory: RenderersFactory =
                             WholphinRenderersFactory(
                                 context,
