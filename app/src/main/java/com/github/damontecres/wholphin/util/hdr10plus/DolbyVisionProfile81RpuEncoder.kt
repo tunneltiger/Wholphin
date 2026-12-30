@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.util.hdr10plus
 
+// Adapted from NuvioMedia/NuvioTV#5126 (https://github.com/NuvioMedia/NuvioTV/pull/5126)
+
 /** Dolby Vision L1 (dynamic) metadata, 12-bit PQ codes. */
 internal data class DolbyVisionL1(val minPq: Int, val maxPq: Int, val avgPq: Int)
 

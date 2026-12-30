@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.util.hdr10plus
 
+// Adapted from NuvioMedia/NuvioTV#5126 (https://github.com/NuvioMedia/NuvioTV/pull/5126)
+
 import kotlin.math.pow
 
 /** Where an L6 / source luminance field came from. */

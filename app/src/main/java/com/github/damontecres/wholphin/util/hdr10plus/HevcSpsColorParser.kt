@@ -1,5 +1,7 @@
 package com.github.damontecres.wholphin.util.hdr10plus
 
+// Adapted from NuvioMedia/NuvioTV#5126 (https://github.com/NuvioMedia/NuvioTV/pull/5126)
+
 /**
  * Minimal HEVC sequence parameter set parser that walks up to `field_seq_flag` in the VUI.
  *
