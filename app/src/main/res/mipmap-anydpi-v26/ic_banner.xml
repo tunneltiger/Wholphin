@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_banner_background"/>
+<adaptive-icon xmlns:android="http://android.com">
+    <background android:drawable="@drawable/ic_launcher_bg_gradient"/>
     <foreground>
-        <inset
-            android:inset="18%"
-            android:drawable="@mipmap/ic_banner_foreground"/>
+        <inset android:inset="18%">
+            <layer-list>
+                <item android:drawable="@mipmap/ic_banner_foreground"/>
+                <item android:drawable="@drawable/ic_wholphin_cube_plus_banner"/>
+            </layer-list>
+        </inset>
     </foreground>
 </adaptive-icon>
