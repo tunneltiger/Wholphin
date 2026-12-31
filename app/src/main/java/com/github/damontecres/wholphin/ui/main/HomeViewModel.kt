@@ -318,15 +318,12 @@ class HomeViewModel
 
         fun updateBackdrop(item: BaseItem?) {
             backdropJob?.cancel()
-            if (item == null) {
-                backdropService.clear()
-                return
-            }
+            if (item == null) { backdropService.clear(); return }
+            backdropJob?.cancel()
             backdropJob =
                 viewModelScope.launchIO {
                     backdropService.submit(item)
                 }
-        }
         }
 
         fun deleteItem(
