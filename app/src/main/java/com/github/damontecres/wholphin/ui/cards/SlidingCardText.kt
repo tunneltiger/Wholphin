@@ -1,13 +1,16 @@
 package com.github.damontecres.wholphin.ui.cards
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -24,23 +27,21 @@ fun SlidingCardText(
     spaceBetweenUnfocused: Dp = 12.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val spaceBetween =
-        animateDpAsState(
-            if (focused) spaceBetweenFocused else spaceBetweenUnfocused,
-            label = "spaceBetween",
-        )
+    val density = LocalDensity.current
+    val focusedOffsetPx = with(density) { (spaceBetweenUnfocused - spaceBetweenFocused).toPx() }
+    val translationYPx by animateFloatAsState(
+        targetValue = if (focused) focusedOffsetPx else 0f,
+        label = "spaceBetween",
+    )
     Column(
         verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier =
             modifier
-                .layout { measurable, constraints ->
-                    val topPaddingPx = (spaceBetweenUnfocused - spaceBetween.value).roundToPx()
-                    val bottomPaddingPx = spaceBetween.value.roundToPx()
-                    val placeable = measurable.measure(constraints)
-                    layout(placeable.width, placeable.height + bottomPaddingPx + topPaddingPx) {
-                        placeable.placeRelative(0, topPaddingPx)
-                    }
-                }.fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(bottom = spaceBetweenUnfocused + spaceBetweenFocused)
+                .graphicsLayer {
+                    translationY = translationYPx
+                },
         content = content,
     )
 }

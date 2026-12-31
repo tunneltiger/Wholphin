@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -264,7 +265,10 @@ fun HomePageContent(
     showViewMore: Boolean,
     modifier: Modifier = Modifier,
     loadingState: LoadingState? = null,
-    listState: LazyListState = rememberLazyListState(),
+    listState: LazyListState =
+        rememberLazyListState(
+            cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1.5f, behindFraction = 0.5f),
+        ),
     takeFocus: Boolean = true,
     showEmptyRows: Boolean = false,
     headerComposable: @Composable (focusedItem: BaseItem?) -> Unit = { focusedItem ->
@@ -311,8 +315,15 @@ fun HomePageContent(
             }
         }
     }
+    var settledHeaderItem by remember { mutableStateOf(focusedItem) }
     LaunchedEffect(onUpdateBackdrop, focusedItem) {
-        focusedItem?.let { onUpdateBackdrop.invoke(it) }
+        if (focusedItem == null) {
+            settledHeaderItem = null
+            return@LaunchedEffect
+        }
+        delay(230L)
+        settledHeaderItem = focusedItem
+        onUpdateBackdrop.invoke(focusedItem)
     }
     Box(modifier = modifier) {
         Column(
@@ -324,7 +335,7 @@ fun HomePageContent(
                         }
                     }.fillMaxSize(),
         ) {
-            headerComposable.invoke(focusedItem)
+            headerComposable.invoke(settledHeaderItem)
 
             val density = LocalDensity.current
             val spaceAbovePx =

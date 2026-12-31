@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,10 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import coil3.size.Dimension
+import coil3.size.Size
 import com.github.damontecres.wholphin.R
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.data.model.SeerrItemType
@@ -43,11 +48,6 @@ import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 
-/**
- * Display an image for an item with optional overlay data
- *
- * This will fetch the image using fillWidth/fillHeight based on the layout size
- */
 @Composable
 fun ItemCardImage(
     item: BaseItem?,
@@ -92,6 +92,8 @@ fun ItemCardImage(
         modifier = modifier,
         useFallbackText = useFallbackText,
         contentScale = contentScale,
+        decodeWidthPx = fillWidth,
+        decodeHeightPx = fillHeight,
     )
 }
 
@@ -109,6 +111,8 @@ fun ItemCardImage(
     modifier: Modifier = Modifier,
     useFallbackText: Boolean = true,
     contentScale: ContentScale = ContentScale.Fit,
+    decodeWidthPx: Int? = null,
+    decodeHeightPx: Int? = null,
     fallback: @Composable BoxScope.() -> Unit = {
         ItemCardImageFallback(
             name = name,
@@ -117,13 +121,37 @@ fun ItemCardImage(
         )
     },
 ) {
+    val context = LocalContext.current
     var imageError by remember(imageUrl) { mutableStateOf(false) }
+    val imageRequest =
+        remember(context, imageUrl, decodeWidthPx, decodeHeightPx) {
+            if (imageUrl.isNotNullOrBlank()) {
+                ImageRequest
+                    .Builder(context)
+                    .data(imageUrl)
+                    .crossfade(false)
+                    .apply {
+                        val w = decodeWidthPx?.takeIf { it > 0 }
+                        val h = decodeHeightPx?.takeIf { it > 0 }
+                        if (w != null || h != null) {
+                            size(
+                                Size(
+                                    width = w?.let { Dimension.Pixels(it) } ?: Dimension.Undefined,
+                                    height = h?.let { Dimension.Pixels(it) } ?: Dimension.Undefined,
+                                ),
+                            )
+                        }
+                    }.build()
+            } else {
+                null
+            }
+        }
     Box(
         modifier = modifier,
     ) {
-        if (!imageError && imageUrl.isNotNullOrBlank()) {
+        if (!imageError && imageRequest != null && imageUrl != null) {
             AsyncImage(
-                model = imageUrl,
+                model = imageRequest,
                 contentDescription = name,
                 contentScale = contentScale,
                 alignment = Alignment.Center,
@@ -159,7 +187,6 @@ fun BoxScope.ItemCardImageFallback(
     useFallbackText: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // TODO options for overriding fallback
     Box(
         modifier =
             modifier
@@ -229,7 +256,6 @@ fun ItemCardImageOverlay(
                         text = numberOfVersions.toString(),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
-//                            fontSize = 16.sp,
                         modifier = Modifier.padding(4.dp),
                     )
                 }
@@ -265,7 +291,6 @@ fun ItemCardImageOverlay(
                         text = unwatchedCount.toString(),
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
-//                            fontSize = 16.sp,
                         modifier = Modifier.padding(4.dp),
                     )
                 }
