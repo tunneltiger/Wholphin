@@ -326,10 +326,6 @@ fun HomePageContent(
         settledHeaderItem = focusedItem
         onUpdateBackdrop.invoke(focusedItem)
     }
-        delay(230L)
-        settledHeaderItem = focusedItem
-        onUpdateBackdrop.invoke(focusedItem)
-    }
     Box(modifier = modifier) {
         Column(
             modifier =
