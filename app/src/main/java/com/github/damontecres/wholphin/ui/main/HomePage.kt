@@ -260,7 +260,7 @@ fun HomePageContent(
     onLongClickItem: (RowColumn, BaseItem) -> Unit,
     onClickPlay: (RowColumn, BaseItem) -> Unit,
     showClock: Boolean,
-    onUpdateBackdrop: (BaseItem) -> Unit,
+    onUpdateBackdrop: (BaseItem?) -> Unit,
     showLogo: Boolean,
     showViewMore: Boolean,
     modifier: Modifier = Modifier,
@@ -317,10 +317,15 @@ fun HomePageContent(
     }
     var settledHeaderItem by remember { mutableStateOf(focusedItem) }
     LaunchedEffect(onUpdateBackdrop, focusedItem) {
+        settledHeaderItem = null
+        onUpdateBackdrop.invoke(null)
         if (focusedItem == null) {
-            settledHeaderItem = null
             return@LaunchedEffect
         }
+        delay(230L)
+        settledHeaderItem = focusedItem
+        onUpdateBackdrop.invoke(focusedItem)
+    }
         delay(230L)
         settledHeaderItem = focusedItem
         onUpdateBackdrop.invoke(focusedItem)
