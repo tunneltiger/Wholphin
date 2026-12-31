@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +34,8 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.AspectRatios
@@ -68,7 +71,18 @@ fun BannerCard(
 ) {
     val prefs = LocalInterfaceCustomization.current
     val imageUrlService = LocalImageUrlService.current
+    val context = LocalContext.current
     val density = LocalDensity.current
+    val fillWidth =
+        remember(cardHeight, aspectRatio, density) {
+            if (cardHeight.isSpecified) {
+                with(density) {
+                    (cardHeight * aspectRatio.coerceAtLeast(AspectRatios.MIN)).roundToPx()
+                }
+            } else {
+                null
+            }
+        }
     val fillHeight =
         remember(cardHeight, density) {
             if (cardHeight.isSpecified) {
@@ -95,6 +109,22 @@ fun BannerCard(
             }
         }
     var imageError by remember(imageUrl) { mutableStateOf(false) }
+    val imageRequest =
+        remember(context, imageUrl, fillWidth, fillHeight) {
+            if (imageUrl != null) {
+                ImageRequest
+                    .Builder(context)
+                    .data(imageUrl)
+                    .crossfade(false)
+                    .apply {
+                        if (fillWidth != null && fillHeight != null && fillWidth > 0 && fillHeight > 0) {
+                            size(fillWidth, fillHeight)
+                        }
+                    }.build()
+            } else {
+                null
+            }
+        }
 
     // Stabilize callbacks to prevent AsyncImage from recomposing
     val currentOnClick by rememberUpdatedState(onClick)
@@ -118,9 +148,9 @@ fun BannerCard(
                     .fillMaxSize(),
 //                    .background(MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            if (!imageError && imageUrl != null) {
+            if (!imageError && imageRequest != null) {
                 AsyncImage(
-                    model = imageUrl,
+                    model = imageRequest,
                     contentDescription = null,
                     contentScale = imageContentScale,
                     onError = remember { { imageError = true } },
