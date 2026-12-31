@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,14 +153,19 @@ fun Backdrop(
         Box(
             modifier = modifier.fillMaxSize(),
         ) {
-            AsyncImage(
-                model =
+            val context = LocalContext.current
+            val backdropRequest =
+                remember(context, backdrop.imageUrl, useExistingImageAsPlaceholder, crossfadeDuration) {
                     ImageRequest
-                        .Builder(LocalContext.current)
+                        .Builder(context)
                         .data(backdrop.imageUrl)
+                        .size(1344, 756)
                         .useExistingImageAsPlaceholder(useExistingImageAsPlaceholder)
                         .transitionFactory(CrossFadeFactory(crossfadeDuration))
-                        .build(),
+                        .build()
+                }
+            AsyncImage(
+                model = backdropRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.TopEnd,

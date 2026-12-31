@@ -1,44 +1,51 @@
 package com.github.damontecres.wholphin.ui.util
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.lazy.LazyColumn
 
-/**
- * Overrides scrolling so that the item being scrolled to is at the top of the view offset by the provided pixels
- *
- * Note: the offset is necessary for anything that is focuseable, but has content before (eg a title) that needs to be displayed too
- *
- * Note: this applies to ALL scrollable composables within its scope, so a [LazyColumn] of [androidx.compose.foundation.lazy.LazyRow]s likely needs nested [LocalBringIntoViewSpec] overrides
- *
- * Example:
- * ```kotlin
- * val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
- * CompositionLocalProvider(LocalBringIntoViewSpec provides ScrollToTopBringIntoViewSpec(spaceAbovePx)) {
- *     LazyColumn{
- *         items(list){
- *             CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoViewSpec) {
- *                 // Content
- *             }
- *         }
- *     }
- * }
- * ```
- */
+fun smoothFocusScrollAnimationSpec(durationMs: Int = 175): AnimationSpec<Float> =
+    tween(
+        durationMillis = durationMs.coerceIn(100, 500),
+        easing = LinearOutSlowInEasing,
+    )
+
 class ScrollToTopBringIntoViewSpec(
     val spaceAbovePx: Float = 100f,
+    private val enabledProvider: () -> Boolean = { false },
+    private val durationMsProvider: () -> Int = { 175 },
 ) : BringIntoViewSpec {
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() =
+            if (enabledProvider()) {
+                smoothFocusScrollAnimationSpec(durationMsProvider())
+            } else {
+                super.scrollAnimationSpec
+            }
+
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float = offset - spaceAbovePx
+}
+
+class HorizontalPivotBringIntoViewSpec(
+    val leadingOffsetPx: Float = 0f,
+    private val durationMsProvider: () -> Int = { 175 },
+) : BringIntoViewSpec {
+    override val scrollAnimationSpec: AnimationSpec<Float>
+        get() = smoothFocusScrollAnimationSpec(durationMsProvider())
+
     override fun calculateScrollDistance(
         offset: Float,
         size: Float,
         containerSize: Float,
     ): Float {
-//        Timber.v(
-//            "calculateScrollDistance: offset=%s, size=%s, containerSize=%s",
-//            offset,
-//            size,
-//            containerSize,
-//        )
-        return offset - spaceAbovePx
+        if (containerSize <= 0f || size >= containerSize) return 0f
+        val pivotOffset = (containerSize * 0.14f).coerceAtLeast(leadingOffsetPx)
+        val targetOffset = pivotOffset.coerceIn(0f, (containerSize - size).coerceAtLeast(0f))
+        return offset - targetOffset
     }
 }

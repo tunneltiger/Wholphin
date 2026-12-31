@@ -34,7 +34,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.focus.onFocusChanged
+import com.github.damontecres.wholphin.ui.util.LocalInterfaceCustomization
+import com.github.damontecres.wholphin.ui.util.NoOpBringIntoViewSpec
+import com.github.damontecres.wholphin.ui.util.animateFocusScrollDelta
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalContext
@@ -322,7 +326,7 @@ fun HomePageContent(
         if (focusedItem == null) {
             return@LaunchedEffect
         }
-        delay(230L)
+        delay(170L)
         settledHeaderItem = focusedItem
         onUpdateBackdrop.invoke(focusedItem)
     }
@@ -346,16 +350,41 @@ fun HomePageContent(
                         50.dp.toPx()
                     }
                 }
+            val uiCustomization = LocalInterfaceCustomization.current
+            var focusedRowIndex by remember { mutableIntStateOf(-1) }
+            var previousRowIndex by remember { mutableIntStateOf(-1) }
+            LaunchedEffect(uiCustomization.smoothFocusScrolling, focusedRowIndex) {
+                if (!uiCustomization.smoothFocusScrolling || focusedRowIndex < 0) return@LaunchedEffect
+                val verticalDurationMs = (uiCustomization.verticalFocusScrollDurationMs * 2).coerceIn(250, 800)
+                val layoutInfo = listState.layoutInfo
+                val rowInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == focusedRowIndex }
+                if (rowInfo != null) {
+                    animateFocusScrollDelta(listState, rowInfo.offset.toFloat(), verticalDurationMs)
+                } else if (previousRowIndex >= 0 && previousRowIndex != focusedRowIndex) {
+                    val prevInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == previousRowIndex }
+                    val rowStride = (prevInfo?.size ?: 260) + layoutInfo.mainAxisItemSpacing
+                    val estimatedDelta = (focusedRowIndex - previousRowIndex) * rowStride.toFloat()
+                    animateFocusScrollDelta(listState, estimatedDelta, verticalDurationMs)
+                    val finalInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == focusedRowIndex }
+                    if (finalInfo != null && kotlin.math.abs(finalInfo.offset) > 2) {
+                        animateFocusScrollDelta(listState, finalInfo.offset.toFloat(), 120)
+                    }
+                } else {
+                    listState.scrollToItem(focusedRowIndex)
+                }
+                previousRowIndex = focusedRowIndex
+            }
             val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
+            val rowBringIntoViewSpec = if (uiCustomization.smoothFocusScrolling) NoOpBringIntoViewSpec else ScrollToTopBringIntoViewSpec(spaceAbovePx)
             CompositionLocalProvider(
-                LocalBringIntoViewSpec provides ScrollToTopBringIntoViewSpec(spaceAbovePx),
+                LocalBringIntoViewSpec provides rowBringIntoViewSpec,
             ) {
                 LazyColumn(
                     state = listState,
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     contentPadding =
                         PaddingValues(
-                            bottom = Cards.height2x3,
+                            bottom = 380.dp,
                         ),
                     modifier =
                         Modifier
@@ -364,6 +393,7 @@ fun HomePageContent(
                     itemsIndexed(homeRows) { rowIndex, row ->
                         val rowModifier =
                             Modifier
+                                .onFocusChanged { if (it.hasFocus) focusedRowIndex = rowIndex }
                                 .animateItem(placementSpec = null)
                                 .padding(bottom = 8.dp)
                         CompositionLocalProvider(

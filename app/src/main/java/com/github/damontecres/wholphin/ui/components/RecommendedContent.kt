@@ -262,9 +262,9 @@ class RecommendedViewModel
             }
         }
 
-        fun updateBackdrop(item: BaseItem) {
+        fun updateBackdrop(item: BaseItem?) {
             viewModelScope.launchIO {
-                backdropService.submit(item)
+                if (item == null) backdropService.clear() else backdropService.submit(item)
             }
         }
 

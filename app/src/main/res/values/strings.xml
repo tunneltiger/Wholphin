@@ -1058,4 +1058,9 @@
     </plurals>
     <string name="direct_play">Direct</string>
     <string name="direct_stream">Direct Stream</string>
+    <string name="smooth_focus_scrolling">Smooth focus scrolling</string>
+    <string name="smooth_focus_scrolling_summary">Align focused items smoothly with a decelerating scroll curve</string>
+        <string name="focus_scroll_duration">Horizontal scroll duration</string>
+    <string name="vertical_focus_scroll_duration">Vertical scroll duration</string>
+    <string name="focus_scroll_duration_summary">Lower values scroll faster</string>
 </resources>

@@ -97,6 +97,9 @@ class AppPreferencesSerializer
                                 navDrawerSwitchOnFocus =
                                     AppPreference.NavDrawerSwitchOnFocus.defaultValue
                                 showClock = AppPreference.ShowClock.defaultValue
+                                smoothFocusScrolling = AppPreference.SmoothFocusScrolling.defaultValue
+                                smoothFocusScrollDurationMs =
+                                    AppPreference.SmoothFocusScrollDuration.defaultValue.toInt()
                                 backdropStyle = AppPreference.BackdropStylePref.defaultValue
                                 showLogos = AppPreference.ShowLogos.defaultValue
                                 clearDisplayToggles()
