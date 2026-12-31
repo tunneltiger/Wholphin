@@ -260,7 +260,7 @@ fun HomePageContent(
     onLongClickItem: (RowColumn, BaseItem) -> Unit,
     onClickPlay: (RowColumn, BaseItem) -> Unit,
     showClock: Boolean,
-    onUpdateBackdrop: (BaseItem) -> Unit,
+    onUpdateBackdrop: (BaseItem?) -> Unit,
     showLogo: Boolean,
     showViewMore: Boolean,
     modifier: Modifier = Modifier,
@@ -315,8 +315,20 @@ fun HomePageContent(
             }
         }
     }
+    var settledHeaderItem by remember { mutableStateOf(focusedItem) }
     LaunchedEffect(onUpdateBackdrop, focusedItem) {
-        focusedItem?.let { onUpdateBackdrop.invoke(it) }
+        settledHeaderItem = null
+        onUpdateBackdrop.invoke(null)
+        if (focusedItem == null) {
+            return@LaunchedEffect
+        }
+        delay(230L)
+        settledHeaderItem = focusedItem
+        onUpdateBackdrop.invoke(focusedItem)
+    }
+        delay(230L)
+        settledHeaderItem = focusedItem
+        onUpdateBackdrop.invoke(focusedItem)
     }
     Box(modifier = modifier) {
         Column(
@@ -328,7 +340,7 @@ fun HomePageContent(
                         }
                     }.fillMaxSize(),
         ) {
-            headerComposable.invoke(focusedItem)
+            headerComposable.invoke(settledHeaderItem)
 
             val density = LocalDensity.current
             val spaceAbovePx =

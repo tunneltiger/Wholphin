@@ -53,7 +53,7 @@ fun <T> ItemRow(
 ) {
     val state =
         rememberLazyListState(
-            cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1.5f, behindFraction = 0.5f),
+            cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1.2f, behindFraction = 0.5f),
         )
     val firstFocus = remember { FocusRequester() }
     val focusRequester = remember { FocusRequester() }

@@ -54,6 +54,10 @@ class BackdropService
         /**
          * Update the backdrop to use the specified item
          */
+        fun clear() {
+            _backdropFlow.update { it.copy(imageUrl = null) }
+        }
+
         suspend fun submit(item: BaseItem) =
             withContext(WholphinDispatchers.IO) {
                 val imageUrl =

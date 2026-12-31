@@ -316,12 +316,17 @@ class HomeViewModel
 
         private var backdropJob: kotlinx.coroutines.Job? = null
 
-        fun updateBackdrop(item: BaseItem) {
+        fun updateBackdrop(item: BaseItem?) {
             backdropJob?.cancel()
+            if (item == null) {
+                backdropService.clear()
+                return
+            }
             backdropJob =
                 viewModelScope.launchIO {
                     backdropService.submit(item)
                 }
+        }
         }
 
         fun deleteItem(
