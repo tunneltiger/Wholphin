@@ -217,6 +217,9 @@ message InterfacePreferences {
 
   CardInterfacePreferences card_interface_preferences = 16;
   string trailer_app = 17;
+  bool smooth_focus_scrolling = 18;
+  int32 smooth_focus_scroll_duration_ms = 19;
+  int32 vertical_focus_scroll_duration_ms = 20;
 }
 
 message CardInterfacePreferences {

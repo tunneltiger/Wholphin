@@ -891,6 +891,56 @@ sealed interface AppPreference<Pref, T> {
                 summaryOff = R.string.disabled,
             )
 
+        val SmoothFocusScrolling =
+            AppSwitchPreference<AppPreferences>(
+                title = R.string.smooth_focus_scrolling,
+                defaultValue = false,
+                getter = { it.interfacePreferences.smoothFocusScrolling },
+                setter = { prefs, value ->
+                    prefs.updateInterfacePreferences { smoothFocusScrolling = value }
+                },
+                summaryOn = R.string.smooth_focus_scrolling_summary,
+                summaryOff = R.string.disabled,
+            )
+
+        val SmoothFocusScrollDuration =
+            AppSliderPreference<AppPreferences>(
+                title = R.string.focus_scroll_duration,
+                summary = R.string.focus_scroll_duration_summary,
+                defaultValue = 100,
+                min = 25,
+                max = 500,
+                interval = 25,
+                getter = {
+                    it.interfacePreferences.smoothFocusScrollDurationMs
+                        .takeIf { ms -> ms > 0 }
+                        ?.toLong()
+                        ?: 100L
+                },
+                setter = { prefs, value ->
+                    prefs.updateInterfacePreferences { smoothFocusScrollDurationMs = value.toInt() }
+                },
+            )
+
+        val VerticalFocusScrollDuration =
+            AppSliderPreference<AppPreferences>(
+                title = R.string.vertical_focus_scroll_duration,
+                summary = R.string.focus_scroll_duration_summary,
+                defaultValue = 250,
+                min = 50,
+                max = 1000,
+                interval = 25,
+                getter = {
+                    it.interfacePreferences.verticalFocusScrollDurationMs
+                        .takeIf { ms -> ms > 0 }
+                        ?.toLong()
+                        ?: 250L
+                },
+                setter = { prefs, value ->
+                    prefs.updateInterfacePreferences { verticalFocusScrollDurationMs = value.toInt() }
+                },
+            )
+
         val BackdropStylePref =
             AppChoicePreference<AppPreferences, BackdropStyle>(
                 title = R.string.backdrop_display,
@@ -1358,6 +1408,7 @@ val advancedPreferences =
                 preferences =
                     listOf(
                         AppPreference.ShowClock,
+
                         AppPreference.BackdropStylePref,
                         AppPreference.ShowLogos,
                         AppPreference.ManageMedia,
@@ -1366,6 +1417,22 @@ val advancedPreferences =
 //                    AppPreference.NavDrawerSwitchOnFocus,
                         AppPreference.SlideshowDuration,
                         AppPreference.SlideshowPlayVideos,
+                    ),
+            ),
+        )
+        add(
+            PreferenceGroup(
+                title = R.string.smooth_focus_scrolling,
+                preferences = listOf(AppPreference.SmoothFocusScrolling),
+                conditionalPreferences =
+                    listOf(
+                        ConditionalPreferences(
+                            { it.interfacePreferences.smoothFocusScrolling },
+                            listOf(
+                                AppPreference.SmoothFocusScrollDuration,
+                                AppPreference.VerticalFocusScrollDuration,
+                            ),
+                        ),
                     ),
             ),
         )

@@ -1062,4 +1062,9 @@
     <string name="direct_stream">Direct Stream</string>
     <string name="convert_hdr10_plus_to_dolby_vision">Convert HDR10+ to Dolby Vision</string>
     <string name="convert_hdr10_plus_to_dolby_vision_summary">Convert dynamic HDR10+ metadata to Dolby Vision Profile 8.1 on the fly (requires ExoPlayer).</string>
+    <string name="smooth_focus_scrolling">Smooth focus scrolling</string>
+    <string name="smooth_focus_scrolling_summary">Align focused items smoothly with a decelerating scroll curve</string>
+        <string name="focus_scroll_duration">Horizontal scroll duration</string>
+    <string name="vertical_focus_scroll_duration">Vertical scroll duration</string>
+    <string name="focus_scroll_duration_summary">Lower values scroll faster</string>
 </resources>
