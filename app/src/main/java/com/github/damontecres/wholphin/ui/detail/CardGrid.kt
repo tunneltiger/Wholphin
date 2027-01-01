@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -77,12 +78,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.math.ceil
+
 private const val DEBUG = false
+
 interface CardGridItem {
     val gridId: String
     val playable: Boolean
     val sortName: String
 }
+
 data class GridItemDetails<T : CardGridItem>(
     val item: T?,
     val index: Int,
@@ -91,6 +95,7 @@ data class GridItemDetails<T : CardGridItem>(
     val widthPx: Int,
     val mod: Modifier,
 )
+
 /**
  * Shows a vertical grid of [CardGridItem]s
  */
@@ -117,6 +122,7 @@ fun <T : CardGridItem> CardGrid(
         remember(initialPosition, pager.size) {
             initialPosition.coerceIn(0, (pager.size - 1).coerceAtLeast(0))
         }
+
     var focusedIndex by rememberSaveable { mutableIntStateOf(startPosition) }
     val currentFocusedIndex by rememberUpdatedState(focusedIndex)
     val gridState =
@@ -128,6 +134,7 @@ fun <T : CardGridItem> CardGrid(
     val firstFocus = remember { FocusRequester() }
     val zeroFocus = remember { FocusRequester() }
     var previouslyFocusedIndex by rememberSaveable { mutableIntStateOf(0) }
+
     var alphabetFocus by remember { mutableStateOf(false) }
     val focusOn =
         remember {
@@ -138,17 +145,22 @@ fun <T : CardGridItem> CardGrid(
                 }
                 focusedIndex = index
             }
+        }
+
     // Wait for a recomposition to focus
     val alphabetFocusRequester = remember { FocusRequester() }
     LaunchedEffect(alphabetFocus) {
         if (alphabetFocus) {
             alphabetFocusRequester.tryRequestFocus()
+        }
         alphabetFocus = false
     }
+
     val useBackToJump = true // uiConfig.preferences.interfacePreferences.scrollTopOnBack
     val showFooter = true // uiConfig.preferences.interfacePreferences.showPositionFooter
     val useJumpRemoteButtons = true // uiConfig.preferences.interfacePreferences.pageWithRemoteButtons
     val jump2 =
+        remember {
             if (pager.size >= 25_000) {
                 columns * 2000
             } else if (pager.size >= 7_000) {
@@ -157,11 +169,23 @@ fun <T : CardGridItem> CardGrid(
                 columns * 50
             } else {
                 columns * 20
+            }
+        }
     val jump1 =
+        remember {
+            if (pager.size >= 25_000) {
                 columns * 500
+            } else if (pager.size >= 7_000) {
+                columns * 50
+            } else if (pager.size >= 2_000) {
                 columns * 15
+            } else {
                 columns * 6
+            }
+        }
+
     val jump =
+        remember {
             { jump: Int ->
                 scope.launch(ExceptionHandler()) {
                     val newPosition =
@@ -169,8 +193,13 @@ fun <T : CardGridItem> CardGrid(
                     if (DEBUG) Timber.d("newPosition=$newPosition")
                     focusOn(newPosition)
                     gridState.scrollToItem(newPosition, 0)
+                }
+            }
+        }
     val jumpToTop =
+        remember {
             {
+                scope.launch(ExceptionHandler()) {
                     if (currentFocusedIndex < (columns * 6)) {
                         // If close, animate the scroll
                         gridState.animateScrollToItem(0, 0)
@@ -179,8 +208,14 @@ fun <T : CardGridItem> CardGrid(
                     }
                     focusOn(0)
                     zeroFocus.tryRequestFocus()
+                }
+            }
+        }
+
     val jumpToLetter: (Char) -> Unit =
+        remember {
             { letter: Char ->
+                scope.launch(ExceptionHandler()) {
                     val jumpPosition =
                         withContext(WholphinDispatchers.IO) {
                             letterPosition.invoke(letter)
@@ -191,6 +226,11 @@ fun <T : CardGridItem> CardGrid(
                         gridState.scrollToItem(jumpPosition)
                         focusOn(jumpPosition)
                         alphabetFocus = true
+                    }
+                }
+            }
+        }
+
     if (pager.isEmpty()) {
         Box(
             contentAlignment = Alignment.Center,
@@ -202,6 +242,7 @@ fun <T : CardGridItem> CardGrid(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
+        }
     } else {
         var longPressing by remember { mutableStateOf(false) }
         Row(
@@ -228,27 +269,38 @@ fun <T : CardGridItem> CardGrid(
                             if (longPressing && it.key == Key.Back) {
                                 longPressing = false
                                 return@onKeyEvent true
+                            }
                             longPressing = false
+                        }
                         if (it.type != KeyEventType.KeyUp) {
                             return@onKeyEvent false
                         } else if (useBackToJump && it.key == Key.Back && focusedIndex > 0) {
                             jumpToTop()
+                            return@onKeyEvent true
                         } else if (isPlayKeyUp(it)) {
                             val item = pager.getOrNull(focusedIndex)
                             if (item?.playable == true) {
                                 Timber.v("Clicked play on ${item.gridId}")
                                 onClickPlay.invoke(focusedIndex, item)
+                            }
+                            return@onKeyEvent true
                         } else if (useJumpRemoteButtons && isForwardButton(it)) {
                             jump(jump1)
+                            return@onKeyEvent true
                         } else if (useJumpRemoteButtons && isBackwardButton(it)) {
                             jump(-jump1)
+                            return@onKeyEvent true
                         } else if (showLetterButtons && pager.isNotEmpty() &&
                             it.nativeKeyEvent.keyCode in (KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z)
                         ) {
                             val letter = it.nativeKeyEvent.unicodeChar.toChar()
                             jumpToLetter.invoke(letter)
+                            return@onKeyEvent true
                         } else {
+                            return@onKeyEvent false
+                        }
                     },
+        ) {
             if (showJumpButtons && pager.isNotEmpty()) {
                 JumpButtons(
                     jump1 = jump1,
@@ -256,8 +308,10 @@ fun <T : CardGridItem> CardGrid(
                     jumpClick = { jump(it) },
                     modifier = Modifier.align(Alignment.CenterVertically),
                 )
+            }
             val density = LocalDensity.current
             var cardWidthPx by rememberSaveable { mutableIntStateOf(0) }
+
             Box(
                 modifier = Modifier.weight(1f),
             ) {
@@ -301,6 +355,8 @@ fun <T : CardGridItem> CardGrid(
                                                 .focusRequester(gridFocusRequester)
                                                 .focusRequester(alphabetFocusRequester)
                                         } else {
+                                            Modifier
+                                        }
                                     GridItemDetails(
                                         item = item,
                                         index = index,
@@ -311,7 +367,10 @@ fun <T : CardGridItem> CardGrid(
                                             }
                                         },
                                         onLongClick = {
+                                            if (item != null) {
                                                 onLongClickItem.invoke(index, item)
+                                            }
+                                        },
                                         widthPx = cardWidthPx,
                                         mod =
                                             mod
@@ -328,9 +387,13 @@ fun <T : CardGridItem> CardGrid(
                                                         // Focused, so set that up
                                                         focusOn(index)
                                                         positionCallback?.invoke(columns, index)
+                                                    }
                                                 },
                                     )
+                                }
                             cardContent.invoke(details)
+                        }
+                    }
                     if (pager.isEmpty()) {
 //                focusedIndex = -1
                         Box(modifier = Modifier.fillMaxSize()) {
@@ -339,6 +402,8 @@ fun <T : CardGridItem> CardGrid(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.align(Alignment.Center),
                             )
+                        }
+                    }
                     if (showFooter) {
                         // Footer
                         Box(
@@ -346,14 +411,22 @@ fun <T : CardGridItem> CardGrid(
                                 Modifier
                                     .align(Alignment.BottomCenter)
                                     .background(AppColors.TransparentBlack50),
+                        ) {
                             val index = (focusedIndex + 1).takeIf { it > 0 } ?: "?"
 //                        if (focusedIndex >= 0) {
 //                            focusedIndex + 1
 //                        } else {
 //                            max(savedFocusedIndex, focusedIndexOnExit) + 1
 //                        }
+                            Text(
                                 modifier = Modifier.padding(4.dp),
+                                color = MaterialTheme.colorScheme.onBackground,
                                 text = "$index / ${pager.size}",
+                            )
+                        }
+                    }
+                }
+            }
             val letters = stringResource(R.string.jump_letters)
             // Letters
             val currentLetter =
@@ -368,7 +441,10 @@ fun <T : CardGridItem> CardGrid(
                                 in '0'..'9' -> '#'
                                 in 'A'..'Z' -> it
                                 else -> null
+                            }
+                        }
                         ?: letters[0]
+                }
             if (showLetterButtons && pager.isNotEmpty()) {
                 AlphabetButtons(
                     letters = letters,
@@ -379,17 +455,29 @@ fun <T : CardGridItem> CardGrid(
                             .padding(start = 16.dp),
                     // Add end padding to push away from edge
                     letterClicked = jumpToLetter,
+                )
+            } else {
                 // Spacer ensures card sizes do not change if the alphabet buttons are not shown
                 Spacer(
                     Modifier
                         .padding(start = 16.dp)
                         .width(letterHorizontalPadding * 2 + letterButtonSize),
+                )
+            }
+        }
+    }
+}
+
 private val letterHorizontalPadding = 2.dp
 private val letterButtonSize = 14.dp
+
+@Composable
 fun JumpButtons(
     jump1: Int,
     jump2: Int,
     jumpClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier,
     ) {
@@ -397,9 +485,16 @@ fun JumpButtons(
         JumpButton(R.string.fa_angle_up, -jump1, jumpClick)
         JumpButton(R.string.fa_angle_down, jump1, jumpClick)
         JumpButton(R.string.fa_angles_down, jump2, jumpClick)
+    }
+}
+
+@Composable
 fun JumpButton(
     @StringRes stringRes: Int,
     jumpAmount: Int,
+    jumpClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Button(
         modifier = modifier.width(40.dp),
         contentPadding = PaddingValues(4.dp),
