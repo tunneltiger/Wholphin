@@ -322,7 +322,7 @@ fun HomePageContent(
         if (focusedItem == null) {
             return@LaunchedEffect
         }
-        delay(230L)
+        delay(170L)
         settledHeaderItem = focusedItem
         onUpdateBackdrop.invoke(focusedItem)
     }
