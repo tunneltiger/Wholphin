@@ -152,14 +152,19 @@ fun Backdrop(
         Box(
             modifier = modifier.fillMaxSize(),
         ) {
-            AsyncImage(
-                model =
+            val context = LocalContext.current
+            val backdropRequest =
+                remember(context, backdrop.imageUrl, useExistingImageAsPlaceholder, crossfadeDuration) {
                     ImageRequest
-                        .Builder(LocalContext.current)
+                        .Builder(context)
                         .data(backdrop.imageUrl)
+                        .size(1344, 756)
                         .useExistingImageAsPlaceholder(useExistingImageAsPlaceholder)
                         .transitionFactory(CrossFadeFactory(crossfadeDuration))
-                        .build(),
+                        .build()
+                }
+            AsyncImage(
+                model = backdropRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.TopEnd,
