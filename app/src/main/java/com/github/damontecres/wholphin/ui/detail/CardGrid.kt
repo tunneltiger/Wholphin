@@ -349,7 +349,6 @@ fun <T : CardGridItem> CardGrid(
                                 remember(index, item, cardWidthPx, columns, isFocusedTarget) {
                                     val mod =
                                         if (isFocusedTarget) {
-                                        if ((index == currentFocusedIndex) or (currentFocusedIndex < 0 && index == 0)) {
                                             if (DEBUG) Timber.d("Adding firstFocus to focusedIndex $index")
                                             Modifier
                                                 .focusRequester(firstFocus)
