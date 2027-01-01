@@ -463,14 +463,14 @@ class CollectionViewModel
             }
         }
 
-        fun updateBackdrop(item: BaseItem) {
+        fun updateBackdrop(item: BaseItem?) {
             viewModelScope.launchDefault {
                 val collection = state.value.collection
                 if (item.id == collection?.id) {
                     // Always show the collection's backdrop if requested
                     backdropService.submit(collection)
                 } else if (state.value.viewOptions.cardViewOptions.showDetails) {
-                    backdropService.submit(item)
+                    if (item == null) backdropService.clear() else backdropService.submit(item)
                 } else {
                     backdropService.clearBackdrop()
                 }

@@ -594,9 +594,9 @@ class FavoritesViewModel
 
             override fun sendReportFor(itemId: UUID) = serverReportService.sendMediaReportFor(itemId)
 
-            override fun updateBackdrop(item: BaseItem) {
+            override fun updateBackdrop(item: BaseItem?) {
                 viewModelScope.launchIO {
-                    backdropService.submit(item)
+                    if (item == null) backdropService.clear() else backdropService.submit(item)
                 }
             }
 
