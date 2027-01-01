@@ -464,6 +464,7 @@ class CollectionViewModel
         }
 
         fun updateBackdrop(item: BaseItem?) {
+            if (item == null) { backdropService.clear(); return }
             viewModelScope.launchDefault {
                 val collection = state.value.collection
                 if (item.id == collection?.id) {
