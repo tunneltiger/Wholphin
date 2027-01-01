@@ -344,9 +344,11 @@ fun <T : CardGridItem> CardGrid(
                     ) {
                         items(pager.size) { index ->
                             val item = pager[index]
+                            val isFocusedTarget = index == focusedIndex || (focusedIndex < 0 && index == 0)
                             val details =
-                                remember(index, item, cardWidthPx, columns) {
+                                remember(index, item, cardWidthPx, columns, isFocusedTarget) {
                                     val mod =
+                                        if (isFocusedTarget) {
                                         if ((index == currentFocusedIndex) or (currentFocusedIndex < 0 && index == 0)) {
                                             if (DEBUG) Timber.d("Adding firstFocus to focusedIndex $index")
                                             Modifier
