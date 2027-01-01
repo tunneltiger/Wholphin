@@ -406,91 +406,10 @@ fun JumpButton(
         onClick = {
             jumpClick.invoke(jumpAmount)
         },
+    ) {
         Text(text = stringResource(stringRes), fontFamily = FontAwesome)
-fun AlphabetButtons(
-    letters: String,
-    currentLetter: Char,
-    letterClicked: (Char) -> Unit,
-    val listState = rememberLazyListState()
-    val index = remember(letters, currentLetter) { letters.indexOf(currentLetter) }
-    LaunchedEffect(currentLetter) {
-        scope.launch(ExceptionHandler()) {
-            val firstVisibleItemIndex = listState.firstVisibleItemIndex
-            val lastVisibleItemIndex =
-                listState.layoutInfo.visibleItemsInfo
-                    .lastOrNull()
-                    ?.index ?: -1
-            if (index >= 0 && index !in firstVisibleItemIndex..lastVisibleItemIndex) {
-                listState.animateScrollToItem(index)
-    // Focus & interaction states for each letter button
-    val focusRequesters = remember { List(letters.length) { FocusRequester() } }
-    val interactionSources = remember { List(letters.length) { MutableInteractionSource() } }
-    // Track if the entire alphabet picker component has focus
-    var alphabetPickerFocused by remember { mutableStateOf(false) }
-    LazyColumn(
-        contentPadding = PaddingValues(vertical = 1.1.dp, horizontal = letterHorizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(1.1.dp),
-        state = listState,
-        modifier =
-            modifier
-                .onFocusChanged { focusState ->
-                    alphabetPickerFocused = focusState.hasFocus
-                }.focusProperties {
-                    onEnter = {
-                        focusRequesters[index.coerceIn(0, letters.length - 1)].tryRequestFocus()
-                },
-        items(
-            letters.length,
-            key = { letters[it] },
-        ) { index ->
-            val interactionSource = interactionSources[index]
-            val focused by interactionSource.collectIsFocusedAsState()
-            val isCurrentLetter = letters[index] == currentLetter
-            // Apply alpha to individual items, but keep selected letter fully visible when picker is unfocused
-            val itemAlpha =
-                when {
-                    isCurrentLetter && !alphabetPickerFocused -> 1f
-                    alphabetPickerFocused -> .85f
-                    else -> .25f
-            // Only show circle background for the current letter (or when focused)
-            // Wrap in Box with clipping to prevent focus indicator from overflowing
-                modifier =
-                        .size(letterButtonSize)
-                        .clip(CircleShape)
-                        .alpha(itemAlpha),
-                Button(
-                            .size(letterButtonSize)
-                            .focusRequester(focusRequesters[index]),
-                    contentPadding = PaddingValues(0.dp), // No padding to maximize text space
-                    interactionSource = interactionSource,
-                    onClick = {
-                        letterClicked.invoke(letters[index])
-                    colors =
-                        if (isCurrentLetter || focused) {
-                            // Use default button colors for current letter or focused
-                            ButtonDefaults.colors()
-                            // Transparent background for non-current letters (no circle)
-                            ButtonDefaults.colors(
-                                containerColor = Color.Transparent,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        },
-                ) {
-                    // Use border color for selected letter when focused, tertiary for unfocused-selected
-                    val color =
-                        when {
-                            isCurrentLetter && focused -> MaterialTheme.colorScheme.border
-                            isCurrentLetter -> MaterialTheme.colorScheme.tertiary
-                            focused -> LocalContentColor.current
-                            else -> MaterialTheme.colorScheme.onSurface
-                    Text(
-                        text = letters[index].toString(),
-                        color = color,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+    }
+}
 
 @Composable
 fun AlphabetButtons(
